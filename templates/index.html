@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Emissoes CO2 - Frota</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* MENU LATERAL */
+        .sidebar {
+            width: 240px;
+            background: #1a1a2e;
+            color: white;
+            padding: 20px 0;
+            min-height: 100vh;
+            position: fixed;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            font-size: 14px;
+            padding: 10px 20px 20px;
+            border-bottom: 1px solid #333;
+            color: #aaa;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 14px 20px;
+            color: #ccc;
+            text-decoration: none;
+            font-size: 14px;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar a:hover, .sidebar a.ativo {
+            background: #16213e;
+            color: white;
+            border-left: 3px solid #4fc3f7;
+        }
+
+        /* CONTEUDO */
+        .conteudo {
+            margin-left: 240px;
+            padding: 30px;
+            flex: 1;
+        }
+
+        h1 { font-size: 22px; color: #1a1a2e; margin-bottom: 20px; }
+        h3 { font-size: 16px; color: #333; margin: 20px 0 10px; }
+
+        /* CARDS DE METRICAS */
+        .cards {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px 24px;
+            flex: 1;
+            min-width: 140px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+
+        .card span {
+            display: block;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+
+        .card strong {
+            font-size: 20px;
+            color: #1a1a2e;
+        }
+
+        /* FORMULARIO */
+        .form-box {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            max-width: 700px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        label {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4fc3f7;
+        }
+
+        /* BOTOES */
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary { background: #1a1a2e; color: white; }
+        .btn-primary:hover { background: #16213e; }
+        .btn-danger { background: #e53935; color: white; }
+        .btn-danger:hover { background: #c62828; }
+        .btn-success { background: #2e7d32; color: white; }
+        .btn-success:hover { background: #1b5e20; }
+
+        /* TABELA */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            font-size: 13px;
+        }
+
+        th {
+            background: #1a1a2e;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+        tr:hover td { background: #f9f9f9; }
+
+        /* MENSAGENS */
+        .mensagem-ok  { background: #e8f5e9; color: #2e7d32; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
+        .mensagem-err { background: #ffebee; color: #c62828; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
+
+        /* FILTRO MES */
+        .filtro { margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+        .filtro select { padding: 8px 12px; }
+
+        /* RANKING */
+        .ranking-item {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .ranking-item span { color: #888; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<!-- MENU LATERAL -->
+<div class="sidebar">
+    <h2>🚌 SISTEMA CO2</h2>
+    <a href="/lancar"           class="{{ 'ativo' if pagina == 'lancar' }}">1 - Lancar Viagem</a>
+    <a href="/relatorio-mensal" class="{{ 'ativo' if pagina == 'relatorio_mensal' }}">2 - Relatorio Mensal</a>
+    <a href="/relatorio-geral"  class="{{ 'ativo' if pagina == 'relatorio_geral' }}">3 - Relatorio Geral</a>
+    <a href="/remover"          class="{{ 'ativo' if pagina == 'remover' }}">4 - Remover Lancamento</a>
+    <a href="/motoristas"       class="{{ 'ativo' if pagina == 'motoristas' }}">5 - Cadastro de Motoristas</a>
+    <a href="/exportar?formato=csv" >6 - Exportar CSV</a>
+    <a href="/exportar?formato=txt" >7 - Exportar TXT</a>
+</div>
+
+<!-- CONTEUDO -->
+<div class="conteudo">
+
+    <!-- HOME -->
+    {% if pagina == 'home' %}
+    <h1>Bem-vindo ao Sistema de Emissoes CO2</h1>
+    <p style="color:#666;">Selecione uma opcao no menu lateral para comecar.</p>
+
+    <!-- LANCAR VIAGEM -->
+    {% elif pagina == 'lancar' %}
+    <h1>1 - Lancar Viagem</h1>
+
+    {% if mensagem %}
+    <div class="mensagem-ok">{{ mensagem }}</div>
+    {% endif %}
+
+    <div class="form-box">
+        <form method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Matricula do motorista</label>
+                    <input type="text" name="matricula" required>
+                </div>
+                <div class="form-group">
+                    <label>Placa do onibus</label>
+                    <input type="text" name="placa" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Combustivel</label>
+                    <select name="combustivel">
+                        {% for c in combustiveis %}
+                        <option value="{{ c }}">{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Km rodados</label>
+                    <input type="number" name="km" step="0.1" min="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label>Consumo medio (km/L)</label>
+                    <input type="number" name="consumo" step="0.01" min="0.1" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Confirmar e Salvar</button>
+        </form>
+    </div>
+
+    <!-- RELATORIO MENSAL -->
+    {% elif pagina == 'relatorio_mensal' %}
+    <h1>2 - Relatorio Mensal</h1>
+
+    {% if sem_dados %}
+    <div class="mensagem-err">Nenhum dado registrado ainda.</div>
+    {% else %}
+
+    <div class="filtro">
+        <label>Selecione o mes:</label>
+        <form method="GET">
+            <select name="mes" onchange="this.form.submit()">
+                {% for m in meses %}
+                <option value="{{ m }}" {{ 'selected' if m == mes_alvo }}>
+                    {{ m.split('-')[1] }}/{{ m.split('-')[0] }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="cards">
+        <div class="card"><span>Total CO2</span><strong>{{ co2_mes }} kg</strong></div>
+        <div class="card"><span>Total km</span><strong>{{ km_mes }} km</strong></div>
+        <div class="card"><span>Media kg/km</span><strong>{{ media_km }}</strong></div>
+        <div class="card"><span>Viagens</span><strong>{{ total_viagens }}</strong></div>
+    </div>
+
+    <h3>Ranking de Veiculos</h3>
+    {% for placa, total in rank_placa %}
+    <div class="ranking-item">
+        <strong>{{ loop.index }}. {{ placa }}</strong>
+        <span>{{ "%.2f"|format(total) }} kg CO2</span>
+    </div>
+    {% endfor %}
+
+    <h3>Historico Detalhado</h3>
+    <table>
+        <tr><th>Data</th><th>Hora</th><th>Matricula</th><th>Motorista</th><th>Placa</th><th>Combustivel</th><th>Km</th><th>Emissao kg</th><th>kg/km</th></tr>
+        {% for r in registros %}
+        <tr>
+            <td>{{ r.data }}</td>
+            <td>{{ r.hora }}</td>
+            <td>{{ r.matricula }}</td>
+            <td>{{ r.nome_motorista }}</td>
+            <td>{{ r.placa }}</td>
+            <td>{{ r.combustivel }}</td>
+            <td>{{ "%.1f"|format(r.km) }}</td>
+            <td>{{ "%.2f"|format(r.emissao) }}</td>
+            <td>{{ "%.4f"|format(r.emissao_km) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    <!-- RELATORIO GERAL -->
+    {% elif pagina == 'relatorio_geral' %}
+    <h1>3 - Relatorio Geral da Frota</h1>
+
+    {% if sem_dados %}
+    <div class="mensagem-err">Nenhum dado registrado ainda.</div>
+    {% else %}
+
+    <div class="cards">
+        <div class="card"><span>Total CO2</span><strong>{{ total_co2 }} kg</strong></div>
+        <div class="card"><span>Total km</span><strong>{{ total_km }} km</strong></div>
+        <div class="card"><span>Media kg/km</span><strong>{{ media_km }}</strong></div>
+        <div class="card"><span>Total viagens</span><strong>{{ total_viagens }}</strong></div>
+    </div>
+
+    <h3>Ranking Geral — Veiculos</h3>
+    {% for placa, total in rank_placa %}
+    <div class="ranking-item">
+        <strong>{{ loop.index }}. {{ placa }}</strong>
+        <span>{{ "%.2f"|format(total) }} kg CO2</span>
+    </div>
+    {% endfor %}
+
+    <h3>Historico Completo</h3>
+    <table>
+        <tr><th>Data</th><th>Hora</th><th>Matricula</th><th>Motorista</th><th>Placa</th><th>Combustivel</th><th>Km</th><th>Emissao kg</th><th>kg/km</th></tr>
+        {% for r in historico %}
+        <tr>
+            <td>{{ r.data }}</td>
+            <td>{{ r.hora }}</td>
+            <td>{{ r.matricula }}</td>
+            <td>{{ r.nome_motorista }}</td>
+            <td>{{ r.placa }}</td>
+            <td>{{ r.combustivel }}</td>
+            <td>{{ "%.1f"|format(r.km) }}</td>
+            <td>{{ "%.2f"|format(r.emissao) }}</td>
+            <td>{{ "%.4f"|format(r.emissao_km) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    <!-- REMOVER LANCAMENTO -->
+    {% elif pagina == 'remover' %}
+    <h1>4 - Remover Lancamento</h1>
+
+    {% if mensagem %}
+    <div class="mensagem-ok">{{ mensagem }}</div>
+    {% endif %}
+
+    {% if ultimos %}
+    <table>
+        <tr><th>#</th><th>Data</th><th>Matricula</th><th>Placa</th><th>Emissao</th><th>Acao</th></tr>
+        {% for idx, r in ultimos %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ r.data }}</td>
+            <td>{{ r.matricula }}</td>
+            <td>{{ r.placa }}</td>
+            <td>{{ "%.2f"|format(r.emissao) }} kg</td>
+            <td>
+                <form method="POST" onsubmit="return confirm('Confirmar remocao?')">
+                    <input type="hidden" name="idx" value="{{ idx }}">
+                    <button type="submit" class="btn btn-danger">Remover</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <div class="mensagem-err">Nenhum lancamento para remover.</div>
+    {% endif %}
+
+    <!-- CADASTRO DE MOTORISTAS -->
+    {% elif pagina == 'motoristas' %}
+    <h1>5 - Cadastro de Motoristas</h1>
+
+    {% if mensagem %}
+    <div class="mensagem-ok">{{ mensagem }}</div>
+    {% endif %}
+
+    <div class="form-box" style="margin-bottom:24px;">
+        <h3 style="margin-top:0;">Novo Motorista</h3>
+        <form method="POST">
+            <input type="hidden" name="acao" value="cadastrar">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Matricula</label>
+                    <input type="text" name="matricula" required>
+                </div>
+                <div class="form-group">
+                    <label>Nome completo</label>
+                    <input type="text" name="nome" required>
+                </div>
+                <div class="form-group">
+                    <label>Turno</label>
+                    <select name="turno">
+                        <option>Manha</option>
+                        <option>Tarde</option>
+                        <option>Noite</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Cadastrar</button>
+        </form>
+    </div>
+
+    <h3>Motoristas Cadastrados</h3>
+    {% if motoristas %}
+    <table>
+        <tr><th>Matricula</th><th>Nome</th><th>Turno</th><th>Acao</th></tr>
+        {% for mat, m in motoristas.items() %}
+        <tr>
+            <td>{{ mat }}</td>
+            <td>{{ m.nome }}</td>
+            <td>{{ m.turno }}</td>
+            <td>
+                <form method="POST" onsubmit="return confirm('Remover motorista?')">
+                    <input type="hidden" name="acao" value="remover">
+                    <input type="hidden" name="matricula" value="{{ mat }}">
+                    <button type="submit" class="btn btn-danger">Remover</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#888;">Nenhum motorista cadastrado ainda.</p>
+    {% endif %}
+
+    {% endif %}
+
+</div>
+</body>
+</html>

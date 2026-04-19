@@ -1,0 +1,21 @@
+{
+  "historico": [
+    {
+      "data": "17/04/2026",
+      "mes": "2026-04",
+      "hora": "21:03",
+      "matricula": "12345",
+      "placa": "123ABDC",
+      "combustivel": "Diesel S10",
+      "km": 50.0,
+      "litros": 6.25,
+      "emissao": 16.375,
+      "emissao_km": 0.3275
+    }
+  ],
+  "ranking_placas": {
+    "123ABDC": 16.375
+  },
+  "total_co2_geral": 16.375,
+  "total_km_geral": 50.0
+}
